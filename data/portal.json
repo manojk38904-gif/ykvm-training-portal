@@ -189,7 +189,7 @@
    "name": "टैली एवं अकाउंटेंट मास्टर क्लास",
    "en": "Tally & Accountant Master Class",
    "code": "TAM",
-   "fee": 11000,
+   "fee": 120000,
    "duration": "12 माह",
    "active": true,
    "batches": [
@@ -199,11 +199,13 @@
     "अंतिम पास कक्षा / डिग्री"
    ],
    "about": "TallyPrime 7.1, GST, TDS व Excel; बिल, कोटेशन, वर्क ऑर्डर व भुगतान; डेटा, डॉक्यूमेंट, फाइल व रजिस्टर प्रबंधन; बजट, बैंक मिलान व ऑडिट की तैयारी। टैली का पूर्व ज्ञान ज़रूरी नहीं — NGO, FPO, कंपनी व फर्म के लिए व्यावहारिक प्रशिक्षण और रोज़गार मार्गदर्शन।",
-   "discount": 0,
+   "discount": 102012,
    "discountType": "amount",
    "payLink": "",
    "payLinkAmount": null,
-   "pastBatches": []
+   "pastBatches": [],
+   "installments": 4,
+   "instLabel": "तिमाही"
   }
  ]
 }
