@@ -412,7 +412,25 @@ footer{border-top:1px solid var(--line);padding-top:18px;font-size:.88rem;color:
           <label class="f"><span class="req">प्रशिक्षण ट्रेड</span><select id="selTrade"><option value="">— ट्रेड चुनें —</option></select></label>
         </div>
         <p class="muted" id="tradeInfo" style="font-size:.93rem">ट्रेड चुनते ही उसका आवेदन फॉर्म नीचे खुल जाएगा।</p>
+        <p id="instWrap" hidden style="margin:.4rem 0 0"><button class="linkbtn" type="button" id="btnNextInst">पहले से आवेदन किया है? अगली किस्त जमा करें →</button></p>
       </div>
+
+      <form class="panel" id="s5" hidden novalidate>
+        <h3>अगली किस्त जमा करें</h3>
+        <p class="muted" style="font-size:.9rem">जिन प्रशिक्षणों का शुल्क किस्तों में है, उनकी दूसरी व आगे की किस्त यहाँ जमा करें। अपनी पहली रसीद पर लिखी आवेदन संख्या भरें।</p>
+        <div class="grid2">
+          <label class="f"><span class="req">प्रशिक्षण</span><select id="q_trade"></select></label>
+          <label class="f"><span class="req">किस्त संख्या</span><select id="q_k"></select></label>
+          <label class="f" style="grid-column:1/-1"><span class="req">आवेदन संख्या (पहली रसीद से)</span><input id="q_app" class="mono" placeholder="YKVM/APP/2026/TAM/123456" autocomplete="off"></label>
+          <label class="f"><span class="req">प्रशिक्षार्थी का नाम</span><input id="q_name"></label>
+          <label class="f"><span class="req">मोबाइल नंबर</span><input id="q_mobile" inputmode="numeric" maxlength="10"></label>
+          <label class="f"><span>पिता / पति का नाम</span><input id="q_father"></label>
+          <label class="f"><span>ई-मेल</span><input id="q_email" type="email"></label>
+        </div>
+        <p class="note" id="q_info" style="font-size:.92rem"></p>
+        <p class="note err" id="q_err" hidden></p>
+        <div class="row" style="justify-content:space-between;align-items:center"><button class="btn btn-accent" type="submit">आगे बढ़ें — भुगतान</button><button class="linkbtn" type="button" id="btnInstBack">← वापस</button></div>
+      </form>
 
       <form class="panel" id="s2" hidden novalidate>
         <h3 id="formTitle">आवेदन फॉर्म</h3>
@@ -689,7 +707,7 @@ footer{border-top:1px solid var(--line);padding-top:18px;font-size:.88rem;color:
 <script>
 (function(){
 "use strict";
-const BUILD = "202611242230";
+const BUILD = "202612170110";
 /* पुराना (cache में रखा) पेज खुले तो नया संस्करण अपने-आप लोड करें */
 fetch("data/version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(v => {
   if (v && v.build && v.build !== BUILD){
@@ -767,7 +785,11 @@ function disc(t){
   return Math.min(v, fee);
 }
 function payable(t){ return Math.max(0, Math.round(Number(t.fee)||0) - disc(t)); }
-function discLabel(t){ return t.discountType === "percent" ? `${Number(t.discount)}% (₹${inr(disc(t))})` : `₹${inr(disc(t))}`; }
+function discLabel(t){ return `${pctOf(disc(t), t.fee)} (₹${inr(disc(t))})`; }
+function instN(t){ const n = Math.round(Number(t && t.installments)||1); return n > 1 ? Math.min(n, 24) : 1; }
+function instName(t){ return (t && t.instLabel) || "किस्त"; }
+function instAmt(t, k){ const n = instN(t), p = payable(t), base = Math.floor(p / n); return k >= n ? p - base * (n - 1) : base; }
+function instText(t){ const n = instN(t); return n > 1 ? `${n} ${instName(t)} किस्तों में · ₹${inr(instAmt(t,1))} प्रति ${instName(t)}` : ""; }
 function trades(){ return (PORTAL?.trades || []).filter(t => t.active !== false); }
 function tradeById(id){ return (PORTAL?.trades || []).find(t => t.id === id); }
 function rnd(len){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const b = new Uint32Array(len); crypto.getRandomValues(b); return Array.from(b, x => A[x % A.length]).join(""); }
@@ -814,6 +836,7 @@ function renderTrades(){
     <article class="trade">
       <div class="top"><h3>${esc(t.name)}</h3><span>${disc(t) ? `<span class="was">₹${inr(t.fee)}</span>` : ""}<span class="fee">₹${inr(payable(t))}</span></span></div>
       ${disc(t) ? `<span class="pill ok" style="align-self:flex-start">छूट ${esc(discLabel(t))}</span>` : ""}
+      ${instN(t) > 1 ? `<span class="pill" style="align-self:flex-start">शुल्क ${esc(instText(t))}</span>` : ""}
       <span class="code">${esc(t.en)} · ${esc(t.code)} · ${esc(t.duration)}</span>
       <p class="muted" style="font-size:.93rem">${esc(t.about||"")}</p>
       <ul>${(t.batches||[]).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
@@ -830,7 +853,50 @@ let APP = null;
 function setStep(n){
   $$("#steps span").forEach(s => { const k = +s.dataset.s; s.className = k === n ? "on" : (k < n ? "done" : ""); });
 }
+function instTrades(){ return trades().filter(t => instN(t) > 1); }
+function syncInstLink(){ const w = $("#instWrap"); if (w) w.hidden = !instTrades().length; }
+function fillInstK(){
+  const t = tradeById($("#q_trade").value), n = instN(t);
+  $("#q_k").innerHTML = Array.from({length: Math.max(0, n-1)}, (_, i) => i + 2).map(k => `<option value="${k}">${esc(instName(t))} किस्त ${k}/${n}</option>`).join("");
+  instInfo();
+}
+function instInfo(){
+  const t = tradeById($("#q_trade").value), k = +$("#q_k").value || 2;
+  $("#q_info").innerHTML = t ? `<b>${esc(t.name)}</b> · कुल देय ₹${inr(payable(t))} · इस किस्त की राशि <b class="mono">₹${inr(instAmt(t, k))}</b>` : "";
+}
+$("#btnNextInst").addEventListener("click", () => {
+  const list = instTrades(); if (!list.length) return;
+  $("#q_trade").innerHTML = list.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+  if (tradeById($("#selTrade").value) && instN(tradeById($("#selTrade").value)) > 1) $("#q_trade").value = $("#selTrade").value;
+  fillInstK(); $("#q_err").hidden = true;
+  $("#s1").hidden = true; $("#s2").hidden = true; $("#s3").hidden = true; $("#s4").hidden = true; $("#s5").hidden = false; setStep(1);
+  setTimeout(() => $("#q_app").focus(), 30);
+});
+$("#q_trade").addEventListener("change", fillInstK);
+$("#q_k").addEventListener("change", instInfo);
+$("#btnInstBack").addEventListener("click", () => { $("#s5").hidden = true; $("#s1").hidden = false; onTrade(); });
+$("#s5").addEventListener("submit", e => {
+  e.preventDefault();
+  const err = $("#q_err"), t = tradeById($("#q_trade").value), k = +$("#q_k").value, n = instN(t);
+  const appNo = $("#q_app").value.trim().toUpperCase().replace(/\s+/g, ""), name = $("#q_name").value.trim(), mobile = $("#q_mobile").value.trim();
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  err.hidden = true;
+  if (!t || n < 2 || !(k >= 2 && k <= n)) return fail("प्रशिक्षण और किस्त संख्या चुनें।");
+  if (!/^YKVM\/APP\/\d{4}\/[A-Z0-9]+\/\d{4,}$/.test(appNo)) return fail("आवेदन संख्या सही भरें, जैसे YKVM/APP/2026/TAM/123456 — यह आपकी पहली रसीद पर लिखी है।");
+  if (!name) return fail("प्रशिक्षार्थी का नाम भरें।");
+  if (!/^[6-9]\d{9}$/.test(mobile)) return fail("10 अंकों का सही मोबाइल नंबर भरें।");
+  const d = new Date();
+  APP = { appNo: `${appNo}/Q${k}`, baseAppNo: appNo, tradeId: t.id, trade: t.name, tradeEn: t.en, batch: (t.batches||[]).length === 1 ? sp(t.batches[0]) : "", duration: t.duration,
+    fee: Math.round(Number(t.fee)||0), discount: disc(t), discountText: disc(t) ? discLabel(t) : "", payable: payable(t),
+    instNo: k, instTotal: n, instLabel: instName(t), due: instAmt(t, k),
+    name, father: $("#q_father").value.trim(), mobile, email: $("#q_email").value.trim(), dob: "", gender: "", cat: "", edu: "", village: "", block: "", district: "", pin: "",
+    extra: [["मूल आवेदन संख्या", appNo], ["किस्त", `${k}/${n}`]], submittedAt: d.toISOString(), appDate: today() };
+  ss.set("ykvm_app", APP);
+  $("#s5").hidden = true;
+  openPay();
+});
 function fillTradeSelect(){
+  syncInstLink();
   $("#selTrade").innerHTML = '<option value="">— ट्रेड चुनें —</option>' + trades().map(t => `<option value="${esc(t.id)}">${esc(t.name)} (₹${inr(payable(t))})</option>`).join("");
   setStep(1);
 }
@@ -840,7 +906,7 @@ function onTrade(){
   sb.disabled = false;
   sb.innerHTML = '<option value="">— बैच चुनें —</option>' + (t.batches||[]).map(b => `<option value="${esc(String(b).replace(/\s+/g," ").trim())}">${esc(b)}</option>`).join("");
   if ((t.batches||[]).length === 1) sb.selectedIndex = 1;
-  $("#tradeInfo").innerHTML = `<b>${esc(t.name)}</b> · अवधि ${esc(t.duration)} · प्रशिक्षण राशि <span class="mono">₹${inr(t.fee)}</span>${disc(t) ? ` · छूट <span class="mono">₹${inr(disc(t))}</span>` : ""} · कुल देय <span class="mono">₹${inr(payable(t))}</span>`;
+  $("#tradeInfo").innerHTML = `<b>${esc(t.name)}</b> · अवधि ${esc(t.duration)} · प्रशिक्षण राशि <span class="mono">₹${inr(t.fee)}</span>${disc(t) ? ` · छूट <span class="mono">₹${inr(disc(t))}</span>` : ""} · कुल देय <span class="mono">₹${inr(payable(t))}</span>${instN(t) > 1 ? ` · <b>${esc(instText(t))}</b> (पहली ${esc(instName(t))} की राशि अभी, शेष हर ${esc(instName(t))} में)` : ""}`;
   $("#formTitle").textContent = `आवेदन फॉर्म: ${t.name}`;
   $("#extraFields").innerHTML = (t.extra||[]).map((q,i) => `<label class="f"><span class="req">${esc(q)}</span><input id="x_${i}" data-q="${esc(q)}" required></label>`).join("");
   $("#s2").hidden = false; $("#s3").hidden = true; $("#s4").hidden = true; setStep(2);
@@ -865,6 +931,7 @@ $("#s2").addEventListener("submit", e => {
   APP = {
     appNo: `YKVM/APP/${d.getFullYear()}/${t.code}/${String(d.getTime()).slice(-6)}`,
     tradeId: t.id, trade: t.name, tradeEn: t.en, batch, fee: Math.round(Number(t.fee)||0), discount: disc(t), discountText: disc(t) ? discLabel(t) : "", payable: payable(t), duration: t.duration,
+    instNo: 1, instTotal: instN(t), instLabel: instName(t), due: instAmt(t, 1),
     name: v("a_name"), father: v("a_father"), dob: v("a_dob"), gender: v("a_gender"), mobile: v("a_mobile"), email: v("a_email"),
     cat: v("a_cat"), edu: v("a_edu"), village: v("a_village"), block: v("a_block"), district: v("a_district"), pin: v("a_pin"),
     extra: $$("#extraFields input").map(i => [i.dataset.q, i.value.trim()]), submittedAt: d.toISOString(), appDate: today()
@@ -875,30 +942,35 @@ $("#s2").addEventListener("submit", e => {
 });
 
 function openPay(){
-  $("#s1").hidden = true; $("#s2").hidden = true; $("#s3").hidden = false; $("#s4").hidden = true; setStep(3);
+  $("#s1").hidden = true; $("#s2").hidden = true; $("#s3").hidden = false; $("#s4").hidden = true; $("#s5").hidden = true; setStep(3);
   $("#appSummary").innerHTML = [
     ["आवेदन संख्या", `<span class="mono">${esc(APP.appNo)}</span>`], ["नाम", esc(APP.name)], ["ट्रेड", esc(APP.trade)], ["बैच", esc(APP.batch)]
   ].map(([k,v]) => `<div>${k}</div><div>${v}</div>`).join("");
   const t = tradeById(APP.tradeId);
-  if (t && !APP.payId){ APP.fee = Math.round(Number(t.fee)||0); APP.discount = disc(t); APP.discountText = APP.discount ? discLabel(t) : ""; APP.payable = payable(t); ss.set("ykvm_app", APP); }
+  if (t && !APP.payId){ APP.fee = Math.round(Number(t.fee)||0); APP.discount = disc(t); APP.discountText = APP.discount ? discLabel(t) : ""; APP.payable = payable(t);
+    if ((APP.instNo||1) === 1){ APP.instTotal = instN(t); APP.instLabel = instName(t); }
+    APP.due = (APP.instTotal||1) > 1 ? instAmt(t, APP.instNo||1) : APP.payable; ss.set("ykvm_app", APP); }
+  const DUE = APP.due != null ? APP.due : APP.payable, isInst = (APP.instTotal||1) > 1;
   const pct = APP.discountText && APP.discountText.includes("%") ? ` (${esc(APP.discountText.split(" ")[0])})` : "";
   $("#bill").innerHTML = `
     <div><span>प्रशिक्षण राशि</span><span class="v">₹ ${inr(APP.fee)}</span></div>
     <div class="disc"><span>छूट (डिस्काउंट)${pct}</span><span class="v">− ₹ ${inr(APP.discount||0)}</span></div>
-    <div class="total"><span>कुल देय राशि</span><span class="v">₹ ${inr(APP.payable)}</span></div>`;
+    <div class="${isInst ? "" : "total"}"><span>कुल देय राशि${isInst ? " (पूरा कोर्स)" : ""}</span><span class="v">₹ ${inr(APP.payable)}</span></div>${isInst ? `
+    <div class="total"><span>${esc(APP.instLabel||"किस्त")} किस्त ${APP.instNo||1}/${APP.instTotal} — अभी जमा करें</span><span class="v">₹ ${inr(DUE)}</span></div>
+    <p class="muted" style="font-size:.86rem;margin:.3rem 0 0">शेष किस्तें हर ${esc(APP.instLabel||"किस्त")} में इसी पोर्टल पर "अगली किस्त जमा करें" से जमा करें। अपनी आवेदन संख्या सँभालकर रखें।</p>` : ""}`;
   const base = (PORTAL?.settings?.razorpayLink || "https://razorpay.me/@yuvakaushalvikasmandal").replace(/\/+$/,"");
-  const tl = (t && t.payLink && (t.payLinkAmount == null || Number(t.payLinkAmount) === APP.payable)) ? t.payLink.trim() : "";
+  const tl = (t && t.payLink && (t.payLinkAmount == null || Number(t.payLinkAmount) === DUE) && !isInst) ? t.payLink.trim() : "";
   const pp = pageUrl();
   let href = base, auto = false;
   if (tl){ href = tl; auto = true; }
   else if (pp){
-    const q = new URLSearchParams({ amount: String(APP.payable), email: APP.email, phone: APP.mobile, full_name: APP.name, application_no: APP.appNo, trade: APP.trade });
+    const q = new URLSearchParams({ amount: String(DUE), email: APP.email, phone: APP.mobile, full_name: APP.name, application_no: APP.appNo, trade: APP.trade });
     href = pp + "?" + q.toString().replace(/\+/g, "%20"); auto = true;
   }
   $("#payLink").href = href;
   $("#payHint").hidden = auto;
-  $("#payHintAmt").textContent = `₹ ${APP.payable}`;
-  $("#payLink").textContent = `Razorpay से ₹${inr(APP.payable)} का भुगतान करें`;
+  $("#payHintAmt").textContent = `₹ ${DUE}`;
+  $("#payLink").textContent = `Razorpay से ₹${inr(DUE)} का भुगतान करें`;
   $("#payDate").value = APP.payDate || today(); $("#payId").value = APP.payId || "";
   $("#v-apply").scrollIntoView({block:"start"});
 }
@@ -910,13 +982,13 @@ function pageUrl(){
 }
 $("#btnCopyAmt").addEventListener("click", async () => {
   const b = $("#btnCopyAmt");
-  try { await navigator.clipboard.writeText(String(APP.payable)); b.textContent = "कॉपी हो गई"; }
+  try { await navigator.clipboard.writeText(String(APP.due != null ? APP.due : APP.payable)); b.textContent = "कॉपी हो गई"; }
   catch(e){ const r = document.createRange(); r.selectNodeContents($("#payHintAmt")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "राशि चुन ली गई, कॉपी करें"; }
   setTimeout(() => b.textContent = "राशि कॉपी करें", 2500);
 });
 $("#btnReceipt").addEventListener("click", async () => {
   const err = $("#payErr"); err.hidden = true;
-  const amt = APP.payable, pid = $("#payId").value.trim(), pdate = $("#payDate").value;
+  const amt = APP.due != null ? APP.due : APP.payable, pid = $("#payId").value.trim(), pdate = $("#payDate").value;
   if (!pid || !pdate){ err.textContent = "Razorpay Payment ID और भुगतान तिथि भरें।"; err.hidden = false; return; }
   if (!/^pay_[A-Za-z0-9]{6,}$/.test(pid)){ err.textContent = "Payment ID 'pay_' से शुरू होती है, जैसे pay_Nx3Abc12Def45. Razorpay के SMS/ई-मेल में देखें।"; err.hidden = false; return; }
   APP.amount = amt; APP.payId = pid; APP.payDate = pdate;
@@ -940,9 +1012,9 @@ async function renderReceipt(){
     `मोबाइल: ${APP.mobile} | ई-मेल: ${APP.email}`, `श्रेणी: ${APP.cat||"-"} | योग्यता: ${APP.edu}`,
     `पता: ${[APP.village,APP.block,APP.district,APP.pin].filter(Boolean).join(", ")}`,
     `ट्रेड: ${APP.trade} | ${APP.batch}`, `अवधि: ${APP.duration||""}`, ...APP.extra.map(([q,a]) => `${q}: ${a}`),
-    `प्रशिक्षण राशि: ₹${inr(APP.fee)} | छूट: ₹${inr(APP.discount||0)} | कुल देय/भुगतान: ₹${inr(APP.amount)}`,
+    (APP.instTotal||1) > 1 ? `प्रशिक्षण राशि: ₹${inr(APP.fee)} | छूट: ₹${inr(APP.discount||0)} | कुल देय: ₹${inr(APP.payable)} | ${APP.instLabel||"किस्त"} किस्त ${APP.instNo||1}/${APP.instTotal} भुगतान: ₹${inr(APP.amount)}` : `प्रशिक्षण राशि: ₹${inr(APP.fee)} | छूट: ₹${inr(APP.discount||0)} | कुल देय/भुगतान: ₹${inr(APP.amount)}`,
     `Razorpay ID: ${APP.payId} | तिथि: ${fmtDate(APP.payDate)}`,
-    `कृपया रसीद ${APP.email} पर भेजें।`
+    APP.email ? `कृपया रसीद ${APP.email} पर भेजें।` : `कृपया रसीद इस WhatsApp नंबर पर भेजें।`
   ].join("\n");
   $("#waLink").href = `https://wa.me/${S.orgWhatsApp || "918400032827"}?text=${encodeURIComponent(msg)}`;
   $("#mailNote").innerHTML = `Razorpay भुगतान की पुष्टि <b>${esc(APP.email)}</b> पर स्वयं भेजता है। संस्था की PAN, 12A व 80G विवरण वाली यह रसीद PDF सहेजें, और "WhatsApp पर भेजें" दबाकर आवेदन संस्था तक पहुँचाएँ; संस्था भुगतान मिलान के बाद रसीद आपके ई-मेल पर भेजेगी।`;
@@ -1015,15 +1087,15 @@ async function drawReceipt(a){
     ["प्राप्तकर्ता का नाम", a.name], ["पिता / पति का नाम", a.father], ["मोबाइल / ई-मेल", `${a.mobile}  ·  ${a.email}`],
     ["पता", [a.village,a.block,a.district,a.pin].filter(Boolean).join(", ")], ["आवेदन संख्या", a.appNo],
     ["प्रशिक्षण ट्रेड", `${a.trade} (${a.tradeEn})`], ["बैच / अवधि", `${a.batch}  ·  ${a.duration}`],
-    ["भुगतान माध्यम", "ऑनलाइन (Razorpay)"], ["Razorpay Payment ID", a.payId],
+    ["भुगतान माध्यम", (a.instTotal||1) > 1 ? `ऑनलाइन (Razorpay)  ·  ${a.instLabel||"किस्त"} किस्त ${a.instNo||1}/${a.instTotal}` : "ऑनलाइन (Razorpay)"], ["Razorpay Payment ID", a.payId],
     ["प्रशिक्षण राशि", `₹ ${inr(a.fee)}/-`], ["छूट (डिस्काउंट)", `₹ ${inr(a.discount||0)}/-${a.discountText && a.discountText.includes("%") ? "  (" + a.discountText.split(" ")[0] + ")" : ""}`],
-    ["कुल देय / प्राप्त राशि", `₹ ${inr(a.amount)}/-`], ["राशि शब्दों में", `${words(a.amount)} रुपये मात्र`]
+    (a.instTotal||1) > 1 ? ["प्राप्त राशि (किस्त)", `₹ ${inr(a.amount)}/-  ·  कुल देय ₹${inr(a.payable)}, किस्त ${a.instNo||1}/${a.instTotal}`] : ["कुल देय / प्राप्त राशि", `₹ ${inr(a.amount)}/-`], ["राशि शब्दों में", `${words(a.amount)} रुपये मात्र`]
   ];
   let y = 580; const L = 90, M = 560, R = W-90;
   rows.forEach(([k,v],i) => {
     const hRow = 72; if (i%2===0){ x.fillStyle = "rgba(236,242,232,.7)"; x.fillRect(L, y, R-L, hRow); }
     x.fillStyle = muted; x.font = '500 30px "Mukta"'; x.fillText(k, L+20, y+50);
-    x.fillStyle = ink; x.font = (k === "कुल देय / प्राप्त राशि" ? '700 36px "Mukta"' : '500 31px "Mukta"');
+    x.fillStyle = ink; x.font = (k === "कुल देय / प्राप्त राशि" || k === "प्राप्त राशि (किस्त)" ? '700 36px "Mukta"' : '500 31px "Mukta"');
     const fit = String(v); let s = fit; while (x.measureText(s).width > R-M-20 && s.length > 4) s = s.slice(0,-2); if (s !== fit) s += "…";
     x.fillText(s, M, y+50); y += hRow;
   });
@@ -1051,7 +1123,7 @@ async function drawReceipt(a){
     "YKVM FEE RECEIPT", "Receipt No: " + a.rcptNo, "Date: " + fmtDate(a.payDate), "Application No: " + a.appNo,
     "Name: " + a.name, "Father/Husband: " + a.father, "Mobile: " + a.mobile, "Email: " + a.email,
     "Trade: " + a.trade + " (" + a.tradeEn + ")", "Batch: " + a.batch,
-    "Training Fee: Rs " + a.fee, "Discount: Rs " + (a.discount||0), "Amount Paid: Rs " + a.amount,
+    "Training Fee: Rs " + a.fee, "Discount: Rs " + (a.discount||0), "Amount Paid: Rs " + a.amount + ((a.instTotal||1) > 1 ? " (Installment " + (a.instNo||1) + "/" + a.instTotal + " of total Rs " + a.payable + ")" : ""),
     "Mode: Online (Razorpay)", "Razorpay ID: " + a.payId,
     "Yuva Kaushal Vikas Mandal | PAN " + ORG.pan + " | TAN " + (S.tan || "-")
   ].join("\n");
@@ -1260,7 +1332,7 @@ $("#btnFromApps").addEventListener("click", async () => {
   if (!(dbNS || SESSION)){ st.innerHTML = '<span style="color:var(--danger)">आवेदन रजिस्टर उपलब्ध नहीं है। Admin Login करें।</span>'; return; }
   if (!dbNS && SESSION){ try { st.textContent = "आवेदन रजिस्टर लोड हो रहा है…"; APPS = await ghLoadApps(); } catch(e){ st.innerHTML = `<span style="color:var(--danger)">आवेदन रजिस्टर लोड नहीं हो सका: ${esc(e?.message||"error")}</span>`; return; } }
   const same = (a, b) => norm(a) === norm(b);
-  const list = APPS.filter(a => (a.tradeId === t.id || same(a.trade, t.name)) && (!bn || same(a.batch, bn)) && (!onlyVer || a.verified));
+  const list = APPS.filter(a => !/\/Q\d+$/.test(a.appNo||"") && (a.tradeId === t.id || same(a.trade, t.name)) && (!bn || same(a.batch, bn)) && (!onlyVer || a.verified));
   if (!list.length){
     const anyTrade = APPS.filter(a => a.tradeId === t.id || same(a.trade, t.name)).length;
     const unver = onlyVer ? APPS.filter(a => (a.tradeId === t.id || same(a.trade, t.name)) && (!bn || same(a.batch, bn)) && !a.verified).length : 0;
@@ -1422,6 +1494,10 @@ function discRowHTML(t, i){
       <div class="f" style="display:grid;gap:5px;font-size:.92rem;font-weight:600"><span>छूट प्रतिशत %</span><span class="out pct" data-pct>${pctOf(disc(t), t.fee)}</span></div>
       <div class="f" style="display:grid;gap:5px;font-size:.92rem;font-weight:600"><span>प्रशिक्षार्थी द्वारा कुल देय राशि ₹</span><span class="out" data-out>${inr(payable(t))}</span></div>
     </div>
+    <div class="dg">
+      <label class="f"><span>कुल देय कितनी किस्तों में (1 = एक साथ)</span><input data-d="installments" type="number" min="1" max="24" step="1" inputmode="numeric" value="${instN(t)}"></label>
+      <label class="f"><span>किस्त का नाम</span><input data-d="instLabel" value="${esc(t.instLabel||"")}" placeholder="जैसे: तिमाही / माह"></label>
+    </div>
     <div class="grid2">
       <label class="f"><span>बैच सूची (हर पंक्ति में एक बैच)</span><textarea data-d="batches">${esc((t.batches||[]).join("\n"))}</textarea></label>
       <label class="f"><span>अतिरिक्त प्रश्न (हर पंक्ति में एक)</span><textarea data-d="extra">${esc((t.extra||[]).join("\n"))}</textarea></label>
@@ -1448,7 +1524,8 @@ function readDiscRow(tr){
   const lines = k => g(k).split("\n").map(x => x.trim()).filter(Boolean);
   return { name: g("name").trim(), en: g("en").trim(), code: g("code").trim().toUpperCase().replace(/[^A-Z0-9]/g,""), duration: g("duration").trim(),
     fee: Math.max(0, Math.round(Number(g("fee"))||0)), discount: Math.max(0, Math.round(Number(g("discount"))||0)), discountType: "amount",
-    active: q("active") ? q("active").checked : true, batches: lines("batches"), pastBatches: lines("pastBatches"), extra: lines("extra"), about: g("about").trim(), payLink: g("payLink").trim() };
+    active: q("active") ? q("active").checked : true, batches: lines("batches"), pastBatches: lines("pastBatches"), extra: lines("extra"), about: g("about").trim(), payLink: g("payLink").trim(),
+    installments: Math.min(24, Math.max(1, Math.round(Number(g("installments"))||1))), instLabel: g("instLabel").trim() };
 }
 function syncDiscDraft(){
   $$("#discTable .discrow[data-i]").forEach(tr => { const i = +tr.dataset.i; Object.assign(DISC_DRAFT[i], readDiscRow(tr)); });
@@ -1528,7 +1605,7 @@ function railBill(){
   if (!t){ b.hidden = true; return; }
   b.innerHTML = `<div><span>प्रशिक्षण राशि</span><span class="v">₹ ${inr(t.fee)}</span></div>
     <div><span>छूट${t.discountType==="percent" && disc(t) ? " (" + Number(t.discount) + "%)" : ""}</span><span class="v">− ₹ ${inr(disc(t))}</span></div>
-    <div class="tot"><span>कुल देय</span><span class="v">₹ ${inr(payable(t))}</span></div>`;
+    <div class="tot"><span>कुल देय</span><span class="v">₹ ${inr(payable(t))}</span></div>${instN(t) > 1 ? `<div><span>${esc(instText(t))}</span><span class="v"></span></div>` : ""}`;
   b.hidden = false;
 }
 $("#railTrade").addEventListener("change", railBill);
@@ -1544,7 +1621,7 @@ function appRecord(a){
   return { appNo:a.appNo||"", rcptNo:a.rcptNo||"", name:a.name||"", father:a.father||"", dob:a.dob||"", gender:a.gender||"",
     mobile:a.mobile||"", email:a.email||"", cat:a.cat||"", edu:a.edu||"", address:a.address || [a.village,a.block,a.district,a.pin].filter(Boolean).join(", "),
     tradeId:a.tradeId||"", trade:a.trade||"", batch:a.batch||"", duration:a.duration||"", fee:Number(a.fee)||0, discount:Number(a.discount)||0,
-    amount:Number(a.amount)||0, payId:a.payId||"", payDate:a.payDate||"", extra: Array.isArray(a.extra) ? a.extra.map(([q,v]) => q + ": " + v).join("; ") : String(a.extra||""),
+    amount:Number(a.amount)||0, payId:a.payId||"", payDate:a.payDate||"", extra: (Array.isArray(a.extra) ? a.extra.map(([q,v]) => q + ": " + v).join("; ") : String(a.extra||"")) + ((a.instTotal||1) > 1 && !a.baseAppNo ? `; किस्त: ${a.instNo||1}/${a.instTotal} (कुल देय ₹${a.payable})` : ""),
     appDate: a.appDate || a.payDate || "", verified: !!a.verified, addedAt: new Date().toISOString() };
 }
 async function saveApps(list){
