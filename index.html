@@ -200,6 +200,14 @@ input,select,textarea{font:400 1rem var(--f-body);color:var(--ink);background:va
 input:focus,select:focus,textarea:focus{border-color:var(--teal);outline:none}
 textarea{min-height:64px;resize:vertical}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:.93rem}
+.docbox{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:12px;margin:4px 0}
+.docbox legend{font-weight:700;padding:0 6px}
+.docrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.docrow input[type=file]{font-size:.86rem;padding:8px}
+.docst{font-size:.82rem;color:var(--muted);min-height:1em}
+.docst.ok{color:var(--ok,#1b7a3a)} .docst.bad{color:var(--danger)}
+.photoprev{width:84px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--sunk)}
+@media (max-width:640px){.docrow{grid-template-columns:minmax(0,1fr)}}
 .check input{width:auto;margin-top:5px}
 .note{border-radius:10px;padding:12px 14px;font-size:.93rem;background:var(--teal-soft)}
 .note.warn{background:var(--accent-soft)}
@@ -449,6 +457,30 @@ footer{border-top:1px solid var(--line);padding-top:18px;font-size:.88rem;color:
           <label class="f"><span class="req">जिला</span><input id="a_district" required value="हमीरपुर"></label>
           <label class="f"><span>पिन कोड</span><input id="a_pin" inputmode="numeric" maxlength="6"></label>
         </div>
+        <fieldset class="docbox" id="docBox">
+          <legend>फोटो व पहचान पत्र</legend>
+          <div class="docrow" style="grid-template-columns:auto minmax(0,1fr);align-items:center">
+            <img class="photoprev" id="d_photo_prev" alt="फोटो" hidden>
+            <label class="f"><span class="req">पासपोर्ट साइज़ फोटो</span><input type="file" id="d_photo" data-doc="photo" accept="image/*" required><span class="docst" id="st_photo">JPG/PNG — फोटो अपने-आप छोटी हो जाएगी</span></label>
+          </div>
+          <div class="docrow">
+            <label class="f"><span class="req">आधार नंबर</span><input id="a_aadhaar" inputmode="numeric" maxlength="14" placeholder="12 अंक" required autocomplete="off"></label>
+            <label class="f"><span class="req">आधार कार्ड की कॉपी</span><input type="file" id="d_aadhaar" data-doc="aadhaar" accept="image/*,application/pdf" required><span class="docst" id="st_aadhaar">JPG/PNG/PDF, अधिकतम 2 MB</span></label>
+          </div>
+          <div class="docrow">
+            <label class="f"><span>PAN नंबर</span><input id="a_pan" maxlength="10" placeholder="ABCDE1234F" autocomplete="off" style="text-transform:uppercase"></label>
+            <label class="f"><span>PAN कार्ड की कॉपी</span><input type="file" id="d_pan" data-doc="pan" accept="image/*,application/pdf"><span class="docst" id="st_pan"></span></label>
+          </div>
+          <div class="docrow">
+            <label class="f"><span>वोटर ID नंबर</span><input id="a_voter" maxlength="16" placeholder="जैसे: ABC1234567" autocomplete="off" style="text-transform:uppercase"></label>
+            <label class="f"><span>वोटर ID की कॉपी</span><input type="file" id="d_voter" data-doc="voter" accept="image/*,application/pdf"><span class="docst" id="st_voter"></span></label>
+          </div>
+          <div class="docrow">
+            <label class="f"><span>राशन कार्ड नंबर</span><input id="a_ration" maxlength="20" autocomplete="off"></label>
+            <label class="f"><span>राशन कार्ड की कॉपी</span><input type="file" id="d_ration" data-doc="ration" accept="image/*,application/pdf"><span class="docst" id="st_ration"></span></label>
+          </div>
+          <p class="muted" style="font-size:.84rem;margin:0">PAN, वोटर ID और राशन कार्ड वैकल्पिक हैं; नंबर भरें तो उसकी कॉपी भी लगाएँ। सुरक्षा के लिए संस्था के रिकॉर्ड में आधार के केवल आख़िरी 4 अंक दर्ज होते हैं — आधार की कॉपी के लिए <a href="https://myaadhaar.uidai.gov.in/" target="_blank" rel="noopener">UIDAI से "मास्क्ड आधार"</a> डाउनलोड करके लगाना बेहतर है। दस्तावेज़ केवल संस्था के निजी Google Drive में सुरक्षित रहते हैं।</p>
+        </fieldset>
         <div class="grid2" id="extraFields"></div>
         <label class="check"><input type="checkbox" id="a_decl" required><span>मैं घोषणा करता/करती हूँ कि दी गई जानकारी सही है और मैं प्रशिक्षण के सभी नियमों का पालन करूँगा/करूँगी।</span></label>
         <p class="note err" id="formErr" hidden></p>
@@ -707,7 +739,7 @@ footer{border-top:1px solid var(--line);padding-top:18px;font-size:.88rem;color:
 <script>
 (function(){
 "use strict";
-const BUILD = "202612170110";
+const BUILD = "202612172200";
 /* पुराना (cache में रखा) पेज खुले तो नया संस्करण अपने-आप लोड करें */
 fetch("data/version.json?t=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(v => {
   if (v && v.build && v.build !== BUILD){
@@ -848,6 +880,43 @@ document.addEventListener("click", e => {
   show("apply"); $("#selTrade").value = b.dataset.apply; onTrade();
 });
 
+/* ---------- photo & ID documents ---------- */
+const DOC_LABEL = { photo:"फोटो", aadhaar:"आधार", pan:"PAN", voter:"वोटर ID", ration:"राशन कार्ड" };
+const DOCS = { photo:null, aadhaar:null, pan:null, voter:null, ration:null };
+let DOC_BUSY = 0;
+function fileToB64(f){ return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(f); }); }
+function shrinkImage(f, max){
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", .82).split(",")[1]); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error("img")); };
+    im.src = u;
+  });
+}
+document.addEventListener("change", async e => {
+  const inp = e.target.closest && e.target.closest("input[data-doc]"); if (!inp) return;
+  const k = inp.dataset.doc, st = $("#st_" + k), f = inp.files && inp.files[0];
+  DOCS[k] = null; st.className = "docst"; if (k === "photo") $("#d_photo_prev").hidden = true;
+  if (!f){ st.textContent = ""; return; }
+  const isImg = /^image\//.test(f.type), isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+  if (!isImg && !(isPdf && k !== "photo")){ inp.value = ""; st.className = "docst bad"; st.textContent = k === "photo" ? "केवल फोटो (JPG/PNG) चुनें।" : "केवल JPG/PNG फोटो या PDF चुनें।"; return; }
+  if (isPdf && f.size > 2 * 1024 * 1024){ inp.value = ""; st.className = "docst bad"; st.textContent = "PDF 2 MB से छोटी होनी चाहिए।"; return; }
+  if (isImg && f.size > 15 * 1024 * 1024){ inp.value = ""; st.className = "docst bad"; st.textContent = "फोटो बहुत बड़ी है (15 MB से ज़्यादा)।"; return; }
+  DOC_BUSY++; st.textContent = "तैयार हो रही है…";
+  try {
+    const data = isImg ? await shrinkImage(f, k === "photo" ? 600 : 1600) : await fileToB64(f);
+    if (inp.files[0] !== f) return;
+    DOCS[k] = { name: (DOC_LABEL[k] + (isImg ? ".jpg" : ".pdf")), mime: isImg ? "image/jpeg" : "application/pdf", data };
+    st.className = "docst ok"; st.textContent = `✓ ${f.name.slice(0, 40)} (${Math.max(1, Math.round(data.length * .75 / 1024))} KB)`;
+    if (k === "photo"){ const pv = $("#d_photo_prev"); pv.src = "data:image/jpeg;base64," + data; pv.hidden = false; }
+  } catch(x){ inp.value = ""; st.className = "docst bad"; st.textContent = "यह फ़ाइल पढ़ी नहीं जा सकी, दूसरी चुनें।"; }
+  finally { DOC_BUSY--; }
+});
+function clearDocs(){ Object.keys(DOCS).forEach(k => { DOCS[k] = null; const st = $("#st_" + k); if (st){ st.className = "docst"; st.textContent = ""; } }); const pv = $("#d_photo_prev"); if (pv) pv.hidden = true; }
+
 /* ---------- apply wizard ---------- */
 let APP = null;
 function setStep(n){
@@ -923,6 +992,15 @@ $("#s2").addEventListener("submit", e => {
   $$("#s2 [required]").forEach(el => { if ((el.type === "checkbox" && !el.checked) || (el.type !== "checkbox" && !el.value.trim())) miss.push(el.closest("label")?.querySelector("span")?.textContent || "घोषणा"); });
   if (v("a_mobile") && !/^[6-9]\d{9}$/.test(v("a_mobile"))) miss.push("सही 10 अंकों का मोबाइल नंबर");
   if (v("a_email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("a_email"))) miss.push("सही ई-मेल");
+  const aad = v("a_aadhaar").replace(/\D/g, ""), pan = v("a_pan").toUpperCase();
+  if (v("a_aadhaar") && !/^[2-9]\d{11}$/.test(aad)) miss.push("सही 12 अंकों का आधार नंबर");
+  if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) miss.push("सही PAN नंबर (जैसे ABCDE1234F)");
+  [["pan","PAN"],["voter","वोटर ID"],["ration","राशन कार्ड"]].forEach(([k,l]) => {
+    if (v("a_"+k) && !DOCS[k]) miss.push(l + " की कॉपी");
+    if (DOCS[k] && !v("a_"+k)) miss.push(l + " नंबर");
+  });
+  if (DOC_BUSY) miss.push("फ़ाइलें तैयार हो रही हैं — 2 सेकंड बाद दोबारा दबाएँ");
+  ["photo","aadhaar"].forEach(k => { if ($("#d_"+k).value && !DOCS[k]) miss.push((k === "photo" ? "फोटो" : "आधार की कॉपी") + " दोबारा चुनें"); });
   if (miss.length){ err.textContent = "कृपया भरें: " + [...new Set(miss)].join(", "); err.hidden = false;
     const first = !batch ? $("#selBatch") : $$("#s2 [required]").find(el => (el.type === "checkbox" && !el.checked) || (el.type !== "checkbox" && !el.value.trim()));
     if (first){ first.scrollIntoView({block:"center"}); first.focus(); } else err.scrollIntoView({block:"center"});
@@ -934,10 +1012,12 @@ $("#s2").addEventListener("submit", e => {
     instNo: 1, instTotal: instN(t), instLabel: instName(t), due: instAmt(t, 1),
     name: v("a_name"), father: v("a_father"), dob: v("a_dob"), gender: v("a_gender"), mobile: v("a_mobile"), email: v("a_email"),
     cat: v("a_cat"), edu: v("a_edu"), village: v("a_village"), block: v("a_block"), district: v("a_district"), pin: v("a_pin"),
-    extra: $$("#extraFields input").map(i => [i.dataset.q, i.value.trim()]), submittedAt: d.toISOString(), appDate: today()
+    extra: $$("#extraFields input").map(i => [i.dataset.q, i.value.trim()]), submittedAt: d.toISOString(), appDate: today(),
+    aadhaar: "XXXX XXXX " + aad.slice(-4), pan, voter: v("a_voter").toUpperCase(), ration: v("a_ration"),
+    docs: Object.keys(DOCS).filter(k => DOCS[k]).map(k => DOC_LABEL[k]).join(", ")
   };
   ss.set("ykvm_app", APP);
-  postSheet(APP);
+  postSheet(APP, Object.keys(DOCS).filter(k => DOCS[k]).map(k => ({ kind: k, label: DOC_LABEL[k], ...DOCS[k] })));
   openPay();
 });
 
@@ -1026,7 +1106,7 @@ $("#btnReceiptPdf").addEventListener("click", async () => {
   await saveFile(`YKVM-Receipt-${APP.rcptNo.split("/").pop()}.pdf`, doc.output("blob"), $("#rcptStatus"));
 });
 $("#btnNewApp").addEventListener("click", () => {
-  APP = null; RCPT_CANVAS = null; ss.del("ykvm_app");
+  APP = null; RCPT_CANVAS = null; ss.del("ykvm_app"); clearDocs();
   $("#s2").reset(); $("#selTrade").value = ""; onTrade(); $("#s1").hidden = false; $("#s4").hidden = true; $("#s3").hidden = true;
 });
 function restoreWizard(){
@@ -1622,7 +1702,8 @@ function appRecord(a){
     mobile:a.mobile||"", email:a.email||"", cat:a.cat||"", edu:a.edu||"", address:a.address || [a.village,a.block,a.district,a.pin].filter(Boolean).join(", "),
     tradeId:a.tradeId||"", trade:a.trade||"", batch:a.batch||"", duration:a.duration||"", fee:Number(a.fee)||0, discount:Number(a.discount)||0,
     amount:Number(a.amount)||0, payId:a.payId||"", payDate:a.payDate||"", extra: (Array.isArray(a.extra) ? a.extra.map(([q,v]) => q + ": " + v).join("; ") : String(a.extra||"")) + ((a.instTotal||1) > 1 && !a.baseAppNo ? `; किस्त: ${a.instNo||1}/${a.instTotal} (कुल देय ₹${a.payable})` : ""),
-    appDate: a.appDate || a.payDate || "", verified: !!a.verified, addedAt: new Date().toISOString() };
+    appDate: a.appDate || a.payDate || "", aadhaar: a.aadhaar || "", pan: a.pan || "", voter: a.voter || "", ration: a.ration || "", docs: a.docs || "",
+    verified: !!a.verified, addedAt: new Date().toISOString() };
 }
 async function saveApps(list){
   const recs = list.map(appRecord);
@@ -2015,11 +2096,13 @@ $("#btnChangePw").addEventListener("click", async () => {
 const SHEET_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 let SHEET_KEY = "";
 function sheetUrl(){ const u = (PORTAL?.settings?.sheetUrl || "").trim(); return SHEET_RE.test(u) ? u : ""; }
-function postSheet(a){
+function postSheet(a, files){
   const u = sheetUrl(); if (!u || !a) return;
   try {
     const r = appRecord(a); delete r.verified; delete r.addedAt;
-    fetch(u, { method:"POST", mode:"no-cors", keepalive:true, headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(r) }).catch(() => {});
+    if (files && files.length) r.files = files;
+    const body = JSON.stringify(r);
+    fetch(u, { method:"POST", mode:"no-cors", keepalive: body.length < 60000, headers:{ "Content-Type":"text/plain;charset=utf-8" }, body }).catch(() => {});
   } catch(e){}
 }
 async function loadSheetKey(){
