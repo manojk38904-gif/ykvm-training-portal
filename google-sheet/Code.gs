@@ -6,8 +6,10 @@
  */
 const ALL = 'सभी आवेदन व रसीदें';
 const SUM = 'ट्रेडवार सारांश';
-const H = ['आवेदन संख्या','स्थिति','आवेदन तिथि','रसीद संख्या','भुगतान तिथि','नाम','पिता/पति का नाम','जन्म तिथि','लिंग','मोबाइल','ई-मेल','श्रेणी','शैक्षिक योग्यता','पता','ट्रेड','ट्रेड कोड','बैच','अवधि','प्रशिक्षण राशि (₹)','छूट (₹)','प्राप्त राशि (₹)','Razorpay Payment ID','अतिरिक्त जानकारी','दर्ज समय'];
-const K = ['appNo','status','appDate','rcptNo','payDate','name','father','dob','gender','mobile','email','cat','edu','address','trade','tradeId','batch','duration','fee','discount','amount','payId','extra','at'];
+const H = ['आवेदन संख्या','स्थिति','आवेदन तिथि','रसीद संख्या','भुगतान तिथि','नाम','पिता/पति का नाम','जन्म तिथि','लिंग','मोबाइल','ई-मेल','श्रेणी','शैक्षिक योग्यता','पता','ट्रेड','ट्रेड कोड','बैच','अवधि','प्रशिक्षण राशि (₹)','छूट (₹)','प्राप्त राशि (₹)','Razorpay Payment ID','अतिरिक्त जानकारी','दर्ज समय','आधार (अंतिम 4 अंक)','PAN','वोटर ID','राशन कार्ड','फोटो','दस्तावेज़ फ़ोल्डर'];
+const K = ['appNo','status','appDate','rcptNo','payDate','name','father','dob','gender','mobile','email','cat','edu','address','trade','tradeId','batch','duration','fee','discount','amount','payId','extra','at','aadhaar','pan','voter','ration','photo','docsUrl'];
+const KEEP = ['aadhaar', 'pan', 'voter', 'ration', 'photo', 'docsUrl'];   // बाद की रसीद वाली पंक्ति इन्हें खाली न करे
+const DOC_ROOT = 'YKVM प्रशिक्षण - आवेदन दस्तावेज';
 const PAID = 'भुगतान व रसीद', APPLIED = 'आवेदन';
 
 /** एक बार चलाएँ: शीट बनाता है और "पढ़ने की कुंजी" Execution log में दिखाता है */
@@ -27,6 +29,8 @@ function sheet_(ss, name) {
     s = ss.insertSheet(name);
     s.getRange(1, 1, 1, H.length).setValues([H]).setFontWeight('bold').setBackground('#e6efe9');
     s.setFrozenRows(1);
+  } else if (s.getLastColumn() < H.length) {
+    s.getRange(1, 1, 1, H.length).setValues([H]).setFontWeight('bold').setBackground('#e6efe9');
   }
   return s;
 }
@@ -42,6 +46,8 @@ function upsert_(s, row) {
     for (let i = 0; i < ids.length; i++) {
       if (String(ids[i][0]) === String(row[0])) {
         if (ids[i][1] === PAID && row[1] !== PAID) return;   // रसीद वाली पंक्ति को आवेदन से न बदलें
+        const old = s.getRange(i + 2, 1, 1, row.length).getValues()[0];
+        KEEP.forEach(k => { const j = K.indexOf(k); if ((row[j] === '' || row[j] == null) && old[j] !== '') row[j] = old[j]; });
         s.getRange(i + 2, 1, 1, row.length).setValues([row]);
         return;
       }
@@ -58,6 +64,9 @@ function doPost(e) {
     if (!d.appNo || !/^YKVM\/APP\//.test(d.appNo) || !d.name) return json_({ ok: false, error: 'invalid' });
     if (d.payId && !/^pay_[A-Za-z0-9]{6,}$/.test(d.payId)) return json_({ ok: false, error: 'payId' });
     d.status = d.payId ? PAID : APPLIED;
+    const ad = String(d.aadhaar || '').replace(/\D/g, '');
+    d.aadhaar = ad ? 'XXXX XXXX ' + ad.slice(-4) : '';   // पूरा आधार नंबर कभी दर्ज नहीं होता
+    if (Array.isArray(d.files) && d.files.length) { const f = saveFiles_(d); d.photo = f.photo; d.docsUrl = f.folder; }
     const row = K.map(k => k === 'at' ? new Date() : (['fee', 'discount', 'amount'].indexOf(k) >= 0 ? (Number(d[k]) || 0) : clean_(d[k])));
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     upsert_(sheet_(ss, ALL), row);
@@ -69,6 +78,25 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** आवेदक की फोटो व पहचान पत्र संस्था के निजी Google Drive फ़ोल्डर में सहेजता है */
+function saveFiles_(d) {
+  const p = PropertiesService.getScriptProperties();
+  let root = null;
+  try { const id = p.getProperty('DOC_ROOT_ID'); if (id) root = DriveApp.getFolderById(id); } catch (e) { root = null; }
+  if (!root) { root = DriveApp.createFolder(DOC_ROOT); p.setProperty('DOC_ROOT_ID', root.getId()); }
+  const sub = root.createFolder(String(d.appNo).replace(/\//g, '-') + ' ' + String(d.name).slice(0, 60));
+  const out = { photo: '', folder: sub.getUrl() };
+  d.files.slice(0, 8).forEach(f => {
+    const mime = f && f.mime === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
+    const bytes = Utilities.base64Decode(String((f && f.data) || ''));
+    if (!bytes.length || bytes.length > 4 * 1024 * 1024) return;
+    const label = String((f && f.label) || 'दस्तावेज़').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 40);
+    const file = sub.createFile(Utilities.newBlob(bytes, mime, label + (mime === 'application/pdf' ? '.pdf' : '.jpg')));
+    if (f.kind === 'photo') out.photo = file.getUrl();
+  });
+  return out;
 }
 
 /** केवल Admin: पोर्टल का "Google Sheet से रजिस्टर अपडेट करें" बटन यहीं से डेटा लेता है */
