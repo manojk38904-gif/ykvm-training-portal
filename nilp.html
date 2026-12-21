@@ -57,6 +57,7 @@ header.top{background:linear-gradient(180deg,#0E1747,#1E3384);color:#fff;padding
 .feecard small{color:#566079;font-size:.82rem}
 main{margin-top:-18px;padding-bottom:48px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:14px}
+.poster{justify-items:center;text-align:center}.poster h3{justify-self:start}.poster img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 24px rgba(16,32,72,.12)}
 .grid{display:grid;gap:18px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media (max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
@@ -130,6 +131,13 @@ footer{color:var(--muted);font-size:.86rem;padding:24px 0 36px;text-align:center
 <main class="wrap grid">
   <!-- verification result -->
   <section class="panel" id="verifyBox" hidden aria-live="polite"></section>
+
+  <!-- poster -->
+  <section class="panel poster" aria-label="कार्यक्रम पोस्टर">
+    <h3>कार्यक्रम पोस्टर</h3>
+    <a href="img/nilp-poster.jpg" target="_blank" rel="noopener"><img src="img/nilp-poster-sm.jpg" width="900" height="1620" loading="lazy" alt="CAI National Impact Leaders Program 2027 पोस्टर — 01 जनवरी से 31 दिसम्बर 2027, Donor Ready · Grant Ready, पूरे वर्ष व्यावहारिक सपोर्ट"></a>
+    <a class="btn btn-soft" href="img/nilp-poster.jpg" download="CAI-NILP-2027-Poster.jpg">पूरा पोस्टर डाउनलोड करें</a>
+  </section>
 
   <!-- auth -->
   <section class="panel" id="authBox">
