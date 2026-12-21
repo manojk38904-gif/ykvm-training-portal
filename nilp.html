@@ -41,7 +41,9 @@ header.top{background:linear-gradient(180deg,#0E1747,#1E3384);color:#fff;padding
 .logos img{height:54px;background:#fff;border-radius:10px;padding:4px}
 .logos .ykvm{width:54px;object-fit:contain}
 .back{color:#E4E9FF;font-size:.92rem;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px}
-.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;margin-top:26px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:26px}
+.hero .feecard{margin-top:22px;max-width:560px}
+.poster{margin:0;display:grid;gap:8px;justify-items:center}.poster img{display:block;width:100%;max-width:420px;height:auto;border-radius:14px;box-shadow:0 14px 40px rgba(6,12,40,.35)}.poster figcaption a{color:#DCE3FA;font-size:.9rem;font-weight:600}
 @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 .eyebrow{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#C9D2EE}
 .hero h1{color:#fff;font-size:clamp(1.8rem,4vw,2.8rem);margin:6px 0 10px}
@@ -57,7 +59,6 @@ header.top{background:linear-gradient(180deg,#0E1747,#1E3384);color:#fff;padding
 .feecard small{color:#566079;font-size:.82rem}
 main{margin-top:-18px;padding-bottom:48px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:14px}
-.poster{justify-items:center;text-align:center}.poster h3{justify-self:start}.poster img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 24px rgba(16,32,72,.12)}
 .grid{display:grid;gap:18px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media (max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
@@ -116,7 +117,6 @@ footer{color:var(--muted);font-size:.86rem;padding:24px 0 36px;text-align:center
         <h1>CAI National Impact Leaders Program 2027</h1>
         <p>सामाजिक संस्थाओं (NGO/CSO) के लिए एक वर्ष का क्षमता-विकास कार्यक्रम — संस्थागत व्यवस्था, अनुपालन, परियोजना डिज़ाइन, प्रस्ताव लेखन, फंड-रेज़िंग और प्रभाव रिपोर्टिंग। प्रतिभागी संस्था के साथ एक वर्ष का गैर-वित्तीय MOU और कार्यक्रम का प्राधिकरण प्रमाण पत्र।</p>
         <span class="dates">01 जनवरी 2027 – 31 दिसम्बर 2027</span>
-      </div>
       <div class="feecard" aria-label="शुल्क विवरण">
         <h3>कार्यक्रम शुल्क</h3>
         <div class="feerow"><span>वार्षिक कार्यक्रम शुल्क</span><span class="v">₹ 1,20,000</span></div>
@@ -124,6 +124,11 @@ footer{color:var(--muted);font-size:.86rem;padding:24px 0 36px;text-align:center
         <div class="feerow total"><span>प्रतिभागी द्वारा देय (केवल सदस्यता शुल्क)</span><span class="v">₹ 1,000</span></div>
         <small>पूरा कार्यक्रम युवा कौशल विकास मण्डल द्वारा प्रायोजित है — इसके अलावा कोई शुल्क नहीं। सदस्यता शुल्क केवल YKVM के Razorpay लिंक से ही मान्य है।</small>
       </div>
+      </div>
+      <figure class="poster">
+        <a href="img/nilp-poster.jpg" target="_blank" rel="noopener" title="पूरा पोस्टर खोलें"><img src="img/nilp-poster-sm.jpg" width="900" height="1620" alt="CAI National Impact Leaders Program 2027 पोस्टर — 01 जनवरी से 31 दिसम्बर 2027, Donor Ready · Grant Ready, पूरे वर्ष व्यावहारिक सपोर्ट"></a>
+        <figcaption><a href="img/nilp-poster.jpg" download="CAI-NILP-2027-Poster.jpg">पूरा पोस्टर डाउनलोड करें</a></figcaption>
+      </figure>
     </div>
   </div>
 </header>
@@ -131,13 +136,6 @@ footer{color:var(--muted);font-size:.86rem;padding:24px 0 36px;text-align:center
 <main class="wrap grid">
   <!-- verification result -->
   <section class="panel" id="verifyBox" hidden aria-live="polite"></section>
-
-  <!-- poster -->
-  <section class="panel poster" aria-label="कार्यक्रम पोस्टर">
-    <h3>कार्यक्रम पोस्टर</h3>
-    <a href="img/nilp-poster.jpg" target="_blank" rel="noopener"><img src="img/nilp-poster-sm.jpg" width="900" height="1620" loading="lazy" alt="CAI National Impact Leaders Program 2027 पोस्टर — 01 जनवरी से 31 दिसम्बर 2027, Donor Ready · Grant Ready, पूरे वर्ष व्यावहारिक सपोर्ट"></a>
-    <a class="btn btn-soft" href="img/nilp-poster.jpg" download="CAI-NILP-2027-Poster.jpg">पूरा पोस्टर डाउनलोड करें</a>
-  </section>
 
   <!-- auth -->
   <section class="panel" id="authBox">
