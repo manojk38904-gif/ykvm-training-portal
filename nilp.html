@@ -233,14 +233,14 @@ footer{color:var(--muted);font-size:.86rem;padding:24px 0 36px;text-align:center
 
     <div class="panel" id="pMou" hidden>
       <h2 style="font-size:1.5rem">चरण 3 · MOU (गैर-वित्तीय, 01-01-2027 से 31-12-2027)</h2>
-      <p class="muted">यह बटन आपकी जानकारी से पूरा भरा हुआ MOU बनाएगा, आपके ई-मेल पर भेजेगा और यहीं डाउनलोड भी करेगा। फिर उसे आधार OTP आधारित ई-साइन से हस्ताक्षरित करके उसी ई-मेल का उत्तर देकर <b>info@cai.ykvm.org</b> पर वापस भेजें और चरण 4 में अपलोड करें। इसके बाद YKVM की ओर से प्रोग्राम डायरेक्टर दीपराज वर्मा और CAI की ओर से फाउन्डर एवं डायरेक्टर मनोज कुमार भी आधार eSign करेंगे और पूर्ण हस्ताक्षरित MOU आपको ई-मेल से भेजा जाएगा।</p>
+      <p class="muted">यह बटन आपकी जानकारी से पूरा भरा हुआ MOU बनाएगा, आपके ई-मेल पर भेजेगा और यहीं डाउनलोड भी करेगा। प्रतिभागी संस्था के अधिकृत प्रतिनिधि अपने स्थान पर सामान्य हस्ताक्षर एवं दिनांक दर्ज करें (प्रिंट करके हस्ताक्षर व स्कैन करें या स्वयं PDF पर हस्ताक्षर करें)। हस्ताक्षरित PDF उसी ई-मेल का उत्तर देकर <b>info@cai.ykvm.org</b> पर वापस भेजें और चरण 4 में अपलोड करें। इसके बाद YKVM की ओर से प्रोग्राम डायरेक्टर दीपराज वर्मा और CAI की ओर से फाउन्डर एवं डायरेक्टर मनोज कुमार अपने-अपने स्थान पर हस्ताक्षर करेंगे। तीनों पक्षों द्वारा हस्ताक्षरित अंतिम MOU आपको ई-मेल से भेजा जाएगा। किसी आधार OTP की आवश्यकता नहीं है।</p>
       <div class="row"><button class="btn btn-accent" type="button" id="btnMou">MOU ई-मेल पर भेजें व डाउनलोड करें</button><button class="btn btn-soft" type="button" id="btnMouDl">केवल डाउनलोड</button></div>
       <p class="note" id="mouMsg" hidden></p>
     </div>
 
     <div class="panel" id="pSigned" hidden>
       <h2 style="font-size:1.5rem">चरण 4 · हस्ताक्षरित MOU अपलोड करें</h2>
-      <p class="muted">आधार ई-साइन किया हुआ MOU (PDF, अधिकतम 10 MB) यहाँ अपलोड करें। अपलोड होते ही चरण 5 का प्राधिकरण प्रमाण पत्र खुल जाएगा।</p>
+      <p class="muted">प्रतिभागी संस्था के अधिकृत प्रतिनिधि द्वारा सामान्य हस्ताक्षर किया हुआ पूरा MOU (PDF, अधिकतम 10 MB) यहाँ अपलोड करें। अपलोड होते ही चरण 5 का प्राधिकरण प्रमाण पत्र खुल जाएगा। अंतिम MOU तीनों अधिकृत हस्ताक्षरकर्ताओं के हस्ताक्षर के बाद अलग से ई-मेल द्वारा भेजा जाएगा।</p>
       <div class="row"><input type="file" id="signedFile" accept="application/pdf" style="max-width:420px"><button class="btn btn-green" type="button" id="btnUpload">अपलोड करें</button></div>
       <p class="note" id="upMsg" hidden></p>
     </div>
@@ -479,7 +479,7 @@ function mouParas(){
     ["h2", "12. Disputes"],
     ["p", "The parties shall try to resolve any difference amicably through discussion. Failing this, the courts at Hamirpur, Uttar Pradesh, shall have jurisdiction."],
     ["h2", "13. Execution"],
-    ["p", `This MOU is generated through the programme portal and shall be executed electronically by Aadhaar OTP-based electronic signature (eSign) of the authorised signatory of each party: ${YKVM.sign}, ${YKVM.signTitle}, for the Programme Sponsor; ${CAI.sign}, ${CAI.signTitle}, for the Programme Organiser; and ${a.name}, ${a.designation}, for the Participant Organisation. The Participant Organisation shall eSign first and return the MOU to the programme email ${MAILBOX}; the Programme Sponsor and the Programme Organiser shall then eSign it, and the fully executed copy shall be shared with the Participant Organisation. Each eSign shall have the same validity as a handwritten signature under the Information Technology Act, 2000.`],
+    ["p", `This MOU is generated through the programme portal and shall be executed by the authorised signatory of each party: ${YKVM.sign}, ${YKVM.signTitle}, for the Programme Sponsor; ${CAI.sign}, ${CAI.signTitle}, for the Programme Organiser; and ${a.name}, ${a.designation}, for the Participant Organisation. Each signatory shall personally sign and date the designated signature block. The Participant Organisation shall sign first and return the signed PDF to the programme email ${MAILBOX}. The Programme Sponsor and the Programme Organiser shall then sign the MOU and share the fully executed copy with the Participant Organisation. Aadhaar OTP-based signing is not required.`],
     ["sign"]
   ];
 }
@@ -519,11 +519,11 @@ async function drawMouPages(){
         x.textAlign = "left"; x.fillStyle = "#566079"; x.font = '600 17px "Mukta"'; x.fillText(b.t, bx + 16, by + 32);
         x.fillStyle = "#14215C"; x.font = '700 18px "Mukta"'; linesOf(x, b.o, colW - 32).slice(0,2).forEach((l,k) => x.fillText(l, bx + 16, by + 60 + k*24));
         x.fillStyle = "#F3F5FA"; rr(x, bx + 16, by + 112, colW - 32, 130, 10); x.fill(); x.fillStyle = "#566079"; x.font = '500 16px "Mukta"'; x.textAlign = "center";
-        x.fillText("Aadhaar eSign of", bx + colW/2, by + 170); x.fillText(i === 2 ? "authorised representative" : "authorised signatory", bx + colW/2, by + 194); x.textAlign = "left";
+        x.fillText("Signature of", bx + colW/2, by + 170); x.fillText(i === 2 ? "authorised representative" : "authorised signatory", bx + colW/2, by + 194); x.textAlign = "left";
         x.strokeStyle = "#14215C"; x.beginPath(); x.moveTo(bx + 16, by + 262); x.lineTo(bx + colW - 16, by + 262); x.stroke();
         x.fillStyle = "#1D2433"; x.font = '700 18px "Mukta"'; x.fillText(b.n, bx + 16, by + 292);
         x.font = '400 16px "Mukta"'; x.fillStyle = "#566079"; linesOf(x, b.d, colW - 32).slice(0,2).forEach((l,k) => x.fillText(l, bx + 16, by + 318 + k*22));
-        x.fillText("Date: as per eSign", bx + 16, by + 364);
+        x.fillText("Date: ______________", bx + 16, by + 364);
       });
       y = by + 400;
       x.font = '400 16px "Mukta"'; x.fillStyle = "#566079"; x.textAlign = "left";
@@ -564,7 +564,7 @@ $("#btnMou").addEventListener("click", e => busy(e.currentTarget, "MOU बनक
     const d = await mouPdf(); const b64 = d.output("datauristring").split(",")[1];
     const j = await api({ action:"nilp_send_mou", token: TOKEN, pdf: b64 }); d.save(mouName());
     APP = Object.assign(APP, j.app); render();
-    show(m, `MOU ${USER.email} पर भेज दिया गया और डाउनलोड भी हो गया। ई-मेल न दिखे तो Spam फ़ोल्डर देखें। अब आधार ई-साइन करके उसी ई-मेल का उत्तर दें और चरण 4 में अपलोड करें।`, "ok");
+    show(m, `MOU ${USER.email} पर भेज दिया गया और डाउनलोड भी हो गया। ई-मेल न दिखे तो Spam फ़ोल्डर देखें। अब सामान्य हस्ताक्षर एवं दिनांक दर्ज करके हस्ताक्षरित PDF उसी ई-मेल के उत्तर में भेजें और चरण 4 में अपलोड करें।`, "ok");
   } catch(x){ if (x.message === "auth") return logoutSoft(); show(m, errMsg(x), "err"); }
 }));
 $("#btnUpload").addEventListener("click", e => busy(e.currentTarget, "अपलोड हो रहा है…", async () => {
