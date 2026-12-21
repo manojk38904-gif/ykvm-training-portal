@@ -334,8 +334,8 @@ function nilpSendMou_(d) {
   const file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', name));
   nilpSend_({ to: o.email, subject: 'MOU — ' + NILP.prog + ' · ' + o.pid,
     htmlBody: 'नमस्ते ' + esc_(o.name) + ',<br><br><b>' + esc_(o.org) + '</b> के लिए ' + NILP.prog + ' (01 जनवरी 2027 – 31 दिसम्बर 2027) का भरा हुआ गैर-वित्तीय MOU संलग्न है।<br><br>' +
-      '<b>आगे क्या करें:</b><ol><li>संलग्न PDF डाउनलोड करें।</li><li>आधार OTP आधारित ई-साइन (जैसे DigiLocker / किसी मान्य eSign सेवा) से प्रतिभागी संस्था की ओर से डिजिटल हस्ताक्षर करें।</li>' +
-      '<li>हस्ताक्षरित PDF इसी ई-मेल का उत्तर देकर ' + esc_(nilpMailbox_()) + ' पर वापस भेजें।</li><li>वही हस्ताक्षरित PDF पोर्टल (training.ykvm.org → CAI NILP 2027 → लॉगिन) पर अपलोड करें — अपलोड होते ही आपका प्राधिकरण प्रमाण पत्र (Authorisation Certificate) डाउनलोड के लिए उपलब्ध हो जाएगा।</li><li>इसके बाद YKVM की ओर से प्रोग्राम डायरेक्टर दीपराज वर्मा (Deepraj Verma, Programme Director) और CAI की ओर से फाउन्डर एवं डायरेक्टर मनोज कुमार (Manoj Kumar, Founder &amp; Director) आधार eSign करेंगे और पूर्ण हस्ताक्षरित MOU आपको भेजा जाएगा।</li></ol>' +
+      '<b>आगे क्या करें:</b><ol><li>संलग्न PDF डाउनलोड करें।</li><li>प्रतिभागी संस्था के अधिकृत प्रतिनिधि अपने हस्ताक्षर एवं दिनांक दर्ज करें। MOU को प्रिंट करके हस्ताक्षर व स्कैन करें या स्वयं PDF पर सामान्य हस्ताक्षर करें। आधार OTP की आवश्यकता नहीं है।</li>' +
+      '<li>हस्ताक्षरित PDF इसी ई-मेल का उत्तर देकर ' + esc_(nilpMailbox_()) + ' पर वापस भेजें।</li><li>वही हस्ताक्षरित PDF पोर्टल (training.ykvm.org → CAI NILP 2027 → लॉगिन) पर अपलोड करें — अपलोड होते ही आपका प्राधिकरण प्रमाण पत्र (Authorisation Certificate) डाउनलोड के लिए उपलब्ध हो जाएगा।</li><li>इसके बाद YKVM की ओर से प्रोग्राम डायरेक्टर दीपराज वर्मा (Deepraj Verma, Programme Director) और CAI की ओर से फाउन्डर एवं डायरेक्टर मनोज कुमार (Manoj Kumar, Founder &amp; Director) अपने-अपने स्थान पर सामान्य हस्ताक्षर एवं दिनांक दर्ज करेंगे और तीनों पक्षों द्वारा हस्ताक्षरित अंतिम MOU आपको ई-मेल से भेजा जाएगा।</li></ol>' +
       'प्रतिभागी ID: <b>' + esc_(o.pid) + '</b><br><br>Collective Action India (आयोजक) · युवा कौशल विकास मण्डल (प्रायोजक)',
     attachments: [Utilities.newBlob(bytes, 'application/pdf', name)] });
   Object.assign(o, { status: NS.mou, mouSentAt: new Date(), mouUrl: file.getUrl(), updatedAt: new Date() });
@@ -355,7 +355,7 @@ function nilpUploadSigned_(d) {
   }
   Object.assign(o, { status: NS.signed, signedAt: new Date(), signedUrl: file.getUrl(), updatedAt: new Date() });
   nilpWrite_(nilpAppsS_(), NA_K, o);
-  try { nilpSend_({ to: nilpMailbox_(), subject: 'CAI NILP: हस्ताक्षरित MOU प्राप्त — ' + o.pid + ' · ' + o.org, htmlBody: esc_(o.org) + ' (' + esc_(o.name) + ') ने हस्ताक्षरित MOU अपलोड किया। अब YKVM (दीपराज वर्मा, Programme Director) व CAI (मनोज कुमार, Founder &amp; Director) का आधार eSign करके पूर्ण MOU ' + esc_(o.email) + ' पर भेजें।<br>फ़ाइल: ' + file.getUrl() + '<br>प्रमाण पत्र सं.: ' + o.certNo }); } catch (e) {}
+  try { nilpSend_({ to: nilpMailbox_(), subject: 'CAI NILP: हस्ताक्षरित MOU प्राप्त — ' + o.pid + ' · ' + o.org, htmlBody: esc_(o.org) + ' (' + esc_(o.name) + ') ने हस्ताक्षरित MOU अपलोड किया। अब YKVM (दीपराज वर्मा, Programme Director) व CAI (मनोज कुमार, Founder &amp; Director) के सामान्य हस्ताक्षर एवं दिनांक दर्ज कर तीनों पक्षों द्वारा हस्ताक्षरित अंतिम MOU ' + esc_(o.email) + ' पर भेजें।<br>फ़ाइल: ' + file.getUrl() + '<br>प्रमाण पत्र सं.: ' + o.certNo }); } catch (e) {}
   return { ok: true, app: nilpPubA_(o, false) };
 }
 function nilpVerify_(id) {
