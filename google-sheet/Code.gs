@@ -152,8 +152,29 @@ function json_(o) {
  * ===================================================================== */
 const NILP = {
   users: 'CAI NILP - उपयोगकर्ता', apps: 'CAI NILP - आवेदन', folder: 'CAI NILP 2027 - प्रतिभागी दस्तावेज',
-  prog: 'CAI National Impact Leaders Program 2027', from: '2027-01-01', to: '2027-12-31', fee: 120000, member: 1000
+  prog: 'CAI National Impact Leaders Program 2027', from: '2027-01-01', to: '2027-12-31', fee: 120000, member: 1000,
+  mailName: 'CAI NILP 2027 · Collective Action India'
 };
+/* ---- ई-मेल: सभी NILP ई-मेल कार्यक्रम के मेलबॉक्स से ----
+ * Script Properties (Project Settings → Script properties):
+ *   NILP_MAILBOX   = कार्यक्रम का ई-मेल (Reply-To व व्यवस्थापक सूचना), जैसे info@cai.ykvm.org
+ *   NILP_RELAY_URL = yuvak22814@gmail.com खाते की "NILP Mail Relay" वेब ऐप URL
+ *   NILP_RELAY_KEY = वही गुप्त कुंजी जो relay स्क्रिप्ट में KEY है
+ * Relay सेट न हो तो ई-मेल इस स्क्रिप्ट के खाते से जाएगा (Reply-To फिर भी कार्यक्रम मेलबॉक्स)। */
+function nilpMailbox_() { return PropertiesService.getScriptProperties().getProperty('NILP_MAILBOX') || 'yuvak22814@gmail.com'; }
+function nilpSend_(m) {
+  const p = PropertiesService.getScriptProperties();
+  const url = p.getProperty('NILP_RELAY_URL'), key = p.getProperty('NILP_RELAY_KEY'), reply = nilpMailbox_();
+  if (url && key) {
+    const payload = { key: key, to: m.to, subject: m.subject, htmlBody: m.htmlBody, replyTo: reply, name: NILP.mailName,
+      attachments: (m.attachments || []).map(b => ({ name: b.getName(), type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) })) };
+    const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain', payload: JSON.stringify(payload), muteHttpExceptions: true, followRedirects: true });
+    let j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+    if (!j.ok) throw new Error('mail relay: ' + (j.error || r.getResponseCode()));
+    return;
+  }
+  MailApp.sendEmail({ to: m.to, subject: m.subject, htmlBody: m.htmlBody, attachments: m.attachments, name: NILP.mailName, replyTo: reply });
+}
 const NU_K = ['email','name','mobile','pwHash','salt','tokHash','tokExp','fails','lockUntil','resetHash','resetExp','createdAt'];
 const NU_H = ['ई-मेल','नाम','मोबाइल','पासवर्ड हैश','सॉल्ट','टोकन हैश','टोकन समाप्ति','गलत प्रयास','लॉक समाप्ति','रीसेट कोड हैश','रीसेट समाप्ति','खाता बना'];
 const NA_K = ['pid','status','email','name','designation','mobile','org','orgType','regNo','regDate','orgPan','darpan','address','district','state','pin','website','focus','payId','payDate','photoId','folder','idAt','mouSentAt','mouUrl','signedAt','signedUrl','certNo','certAt','createdAt','updatedAt'];
@@ -243,7 +264,7 @@ function nilpForgot_(d) {
   if (u && !(Number(u.resetExp) > now_() + 13 * 60000)) {   // हर 2 मिनट में एक से ज़्यादा कोड नहीं
     const code = String(Math.floor(100000 + Math.random() * 900000));
     nilpWrite_(nilpUsers_(), NU_K, Object.assign(u, { resetHash: sha_(u.salt + code), resetExp: now_() + 15 * 60000 }));
-    MailApp.sendEmail({ to: u.email, name: 'Collective Action India · YKVM',
+    nilpSend_({ to: u.email,
       subject: 'CAI NILP 2027 — पासवर्ड रीसेट कोड ' + code,
       htmlBody: 'नमस्ते ' + esc_(u.name) + ',<br><br>CAI National Impact Leaders Program पोर्टल का पासवर्ड बदलने का कोड: <b style="font-size:20px">' + code + '</b><br>यह कोड 15 मिनट तक मान्य है। अगर आपने यह नहीं माँगा था तो इस ई-मेल को अनदेखा करें।<br><br>Collective Action India · युवा कौशल विकास मण्डल' });
   }
@@ -311,8 +332,7 @@ function nilpSendMou_(d) {
   const folder = DriveApp.getFolderById(String(o.folder).split('/').pop().split('?')[0]);
   const name = 'MOU - ' + String(o.pid).replace(/\//g, '-') + '.pdf';
   const file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', name));
-  const owner = Session.getEffectiveUser().getEmail();
-  MailApp.sendEmail({ to: o.email, bcc: owner, name: 'Collective Action India · YKVM', subject: 'MOU — ' + NILP.prog + ' · ' + o.pid,
+  nilpSend_({ to: o.email, subject: 'MOU — ' + NILP.prog + ' · ' + o.pid,
     htmlBody: 'नमस्ते ' + esc_(o.name) + ',<br><br><b>' + esc_(o.org) + '</b> के लिए ' + NILP.prog + ' (01 जनवरी 2027 – 31 दिसम्बर 2027) का भरा हुआ गैर-वित्तीय MOU संलग्न है।<br><br>' +
       '<b>आगे क्या करें:</b><ol><li>संलग्न PDF डाउनलोड करें।</li><li>आधार OTP आधारित ई-साइन (जैसे DigiLocker / किसी मान्य eSign सेवा) से प्रतिभागी संस्था की ओर से डिजिटल हस्ताक्षर करें।</li>' +
       '<li>हस्ताक्षरित PDF इसी ई-मेल का उत्तर देकर वापस भेजें।</li><li>वही हस्ताक्षरित PDF पोर्टल (training.ykvm.org → CAI NILP 2027 → लॉगिन) पर अपलोड करें — अपलोड होते ही आपका प्राधिकरण प्रमाण पत्र (Authorisation Certificate) डाउनलोड के लिए उपलब्ध हो जाएगा।</li></ol>' +
@@ -335,7 +355,7 @@ function nilpUploadSigned_(d) {
   }
   Object.assign(o, { status: NS.signed, signedAt: new Date(), signedUrl: file.getUrl(), updatedAt: new Date() });
   nilpWrite_(nilpAppsS_(), NA_K, o);
-  try { MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'CAI NILP: हस्ताक्षरित MOU प्राप्त — ' + o.pid + ' · ' + o.org, htmlBody: esc_(o.org) + ' (' + esc_(o.name) + ') ने हस्ताक्षरित MOU अपलोड किया।<br>फ़ाइल: ' + file.getUrl() + '<br>प्रमाण पत्र सं.: ' + o.certNo }); } catch (e) {}
+  try { nilpSend_({ to: nilpMailbox_(), subject: 'CAI NILP: हस्ताक्षरित MOU प्राप्त — ' + o.pid + ' · ' + o.org, htmlBody: esc_(o.org) + ' (' + esc_(o.name) + ') ने हस्ताक्षरित MOU अपलोड किया।<br>फ़ाइल: ' + file.getUrl() + '<br>प्रमाण पत्र सं.: ' + o.certNo }); } catch (e) {}
   return { ok: true, app: nilpPubA_(o, false) };
 }
 function nilpVerify_(id) {
